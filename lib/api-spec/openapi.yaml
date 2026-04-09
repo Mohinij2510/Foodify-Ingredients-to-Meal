@@ -3,20 +3,26 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Foodify API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: favorites
+    description: Saved/favorited recipes
+  - name: reviews
+    description: Recipe reviews and ratings
+  - name: fusion
+    description: Cuisine fusion feature
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +30,149 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /favorites:
+    get:
+      operationId: listFavorites
+      tags: [favorites]
+      summary: Get all favorited recipes
+      responses:
+        "200":
+          description: List of favorites
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Favorite"
+    post:
+      operationId: addFavorite
+      tags: [favorites]
+      summary: Add a recipe to favorites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFavoriteBody"
+      responses:
+        "201":
+          description: Favorite added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Favorite"
+
+  /favorites/{id}:
+    delete:
+      operationId: removeFavorite
+      tags: [favorites]
+      summary: Remove a recipe from favorites
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /reviews:
+    get:
+      operationId: listReviews
+      tags: [reviews]
+      summary: Get reviews, optionally filtered by recipeId
+      parameters:
+        - name: recipeId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Submit a review for a recipe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewBody"
+      responses:
+        "201":
+          description: Review created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  /reviews/summary/{recipeId}:
+    get:
+      operationId: getReviewSummary
+      tags: [reviews]
+      summary: Get average rating and review count for a recipe
+      parameters:
+        - name: recipeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Review summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewSummary"
+
+  /fusion/generate:
+    post:
+      operationId: generateFusion
+      tags: [fusion]
+      summary: Generate a fusion dish from two cuisines
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FusionRequest"
+      responses:
+        "200":
+          description: Generated fusion dish
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FusionDish"
+
+  /fusion/history:
+    get:
+      operationId: listFusionHistory
+      tags: [fusion]
+      summary: Get previously generated fusion dishes
+      responses:
+        "200":
+          description: List of fusion dishes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FusionDish"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +183,178 @@ components:
       required:
         - status
 
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
+
+    Favorite:
+      type: object
+      properties:
+        id:
+          type: integer
+        recipeId:
+          type: string
+        recipeName:
+          type: string
+        recipeImage:
+          type: string
+        recipeSource:
+          type: string
+        cuisine:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - recipeId
+        - recipeName
+        - recipeImage
+        - recipeSource
+        - cuisine
+        - createdAt
+
+    CreateFavoriteBody:
+      type: object
+      properties:
+        recipeId:
+          type: string
+        recipeName:
+          type: string
+        recipeImage:
+          type: string
+        recipeSource:
+          type: string
+        cuisine:
+          type: string
+      required:
+        - recipeId
+        - recipeName
+        - recipeImage
+        - recipeSource
+        - cuisine
+
+    Review:
+      type: object
+      properties:
+        id:
+          type: integer
+        recipeId:
+          type: string
+        recipeName:
+          type: string
+        recipeImage:
+          type: string
+        authorName:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - recipeId
+        - recipeName
+        - recipeImage
+        - authorName
+        - rating
+        - comment
+        - createdAt
+
+    CreateReviewBody:
+      type: object
+      properties:
+        recipeId:
+          type: string
+        recipeName:
+          type: string
+        recipeImage:
+          type: string
+        authorName:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+      required:
+        - recipeId
+        - recipeName
+        - recipeImage
+        - authorName
+        - rating
+        - comment
+
+    ReviewSummary:
+      type: object
+      properties:
+        recipeId:
+          type: string
+        averageRating:
+          type: number
+        reviewCount:
+          type: integer
+      required:
+        - recipeId
+        - averageRating
+        - reviewCount
+
+    FusionRequest:
+      type: object
+      properties:
+        cuisine1:
+          type: string
+        cuisine2:
+          type: string
+        dishName1:
+          type: string
+        dishName2:
+          type: string
+      required:
+        - cuisine1
+        - cuisine2
+
+    FusionDish:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        cuisine1:
+          type: string
+        cuisine2:
+          type: string
+        ingredients:
+          type: array
+          items:
+            type: string
+        instructions:
+          type: string
+        tips:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - description
+        - cuisine1
+        - cuisine2
+        - ingredients
+        - instructions
+        - tips
+        - createdAt

@@ -1,0 +1,56 @@
+import { Switch, Route, Router as WouterRouter } from "wouter";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import NotFound from "@/pages/not-found";
+
+import Landing from "@/pages/landing";
+import SignIn from "@/pages/signin";
+import SignUp from "@/pages/signup";
+import Home from "@/pages/home";
+import Recipes from "@/pages/recipes";
+import RecipeDetail from "@/pages/recipe-detail";
+import Favorites from "@/pages/favorites";
+import Fusion from "@/pages/fusion";
+import FusionDetail from "@/pages/fusion-detail";
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      staleTime: 5 * 60 * 1000,
+    },
+  },
+});
+
+function Router() {
+  return (
+    <Switch>
+      <Route path="/" component={Landing} />
+      <Route path="/signin" component={SignIn} />
+      <Route path="/signup" component={SignUp} />
+      <Route path="/home" component={Home} />
+      <Route path="/recipes" component={Recipes} />
+      <Route path="/recipe/:id" component={RecipeDetail} />
+      <Route path="/favorites" component={Favorites} />
+      <Route path="/fusion" component={Fusion} />
+      <Route path="/fusion/:id" component={FusionDetail} />
+      <Route component={NotFound} />
+    </Switch>
+  );
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+          <Router />
+        </WouterRouter>
+        <Toaster />
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;
