@@ -3,19 +3,9 @@ import { Link, useLocation } from "wouter";
 import { Layout } from "@/components/layout";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, ChefHat, Wheat, Cherry, Fish, Cookie, Droplets, Leaf } from "lucide-react";
+import { Search } from "lucide-react";
 import { motion } from "framer-motion";
-
-const CATEGORIES = [
-  { name: "Vegetables", icon: <Leaf className="w-6 h-6" />, color: "bg-green-100 text-green-700" },
-  { name: "Meats & Poultry", icon: <Fish className="w-6 h-6" />, color: "bg-red-100 text-red-700" },
-  { name: "Grains & Cereals", icon: <Wheat className="w-6 h-6" />, color: "bg-amber-100 text-amber-700" },
-  { name: "Dairy & Eggs", icon: <Droplets className="w-6 h-6" />, color: "bg-blue-100 text-blue-700" },
-  { name: "Fruits", icon: <Cherry className="w-6 h-6" />, color: "bg-pink-100 text-pink-700" },
-  { name: "Baking", icon: <Cookie className="w-6 h-6" />, color: "bg-orange-100 text-orange-700" },
-  { name: "Sauces & Spreads", icon: <Droplets className="w-6 h-6" />, color: "bg-yellow-100 text-yellow-700" },
-  { name: "Herbs & Spices", icon: <ChefHat className="w-6 h-6" />, color: "bg-emerald-100 text-emerald-700" },
-];
+import { INGREDIENT_CATEGORIES } from "@/data/ingredients";
 
 export default function Home() {
   const [, setLocation] = useLocation();
@@ -67,8 +57,9 @@ export default function Home() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search recipes, ingredients..." 
               className="h-16 pl-14 pr-32 rounded-full text-lg shadow-lg border-primary/20 bg-background/80 backdrop-blur focus-visible:ring-primary focus-visible:ring-offset-2"
+              data-testid="input-home-search"
             />
-            <Button type="submit" size="lg" className="absolute right-2 h-12 rounded-full px-6 font-medium">
+            <Button type="submit" size="lg" className="absolute right-2 h-12 rounded-full px-6 font-medium" data-testid="button-home-search">
               Search
             </Button>
           </motion.form>
@@ -78,25 +69,33 @@ export default function Home() {
         <div className="mb-16">
           <div className="flex items-end justify-between mb-8">
             <div>
-              <h2 className="text-2xl font-serif font-bold text-foreground">Explore by Category</h2>
-              <p className="text-muted-foreground mt-1">Find recipes based on what's in your pantry</p>
+              <h2 className="text-2xl font-serif font-bold text-foreground">Explore by Ingredient</h2>
+              <p className="text-muted-foreground mt-1">
+                Pick a category, select the ingredients you have, and discover recipes you can make right now
+              </p>
             </div>
           </div>
           
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-            {CATEGORIES.map((category, i) => (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+            {INGREDIENT_CATEGORIES.map((category, i) => (
               <motion.div
-                key={category.name}
+                key={category.id}
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.1 + (i * 0.05) }}
+                transition={{ delay: 0.1 + (i * 0.04) }}
               >
-                <Link href={`/recipes?c=${encodeURIComponent(category.name)}`}>
-                  <div className="group cursor-pointer bg-card border border-border hover:border-primary/50 hover:shadow-md transition-all rounded-3xl p-6 flex flex-col items-center text-center gap-4 h-full">
-                    <div className={`w-16 h-16 rounded-full flex items-center justify-center ${category.color} group-hover:scale-110 transition-transform duration-300`}>
-                      {category.icon}
+                <Link href={`/ingredients/${category.id}`}>
+                  <div
+                    className="group cursor-pointer bg-card border border-border hover:border-primary/50 hover:shadow-md transition-all rounded-3xl p-5 flex flex-col items-center text-center gap-3 h-full"
+                    data-testid={`card-category-${category.id}`}
+                  >
+                    <div className="text-4xl group-hover:scale-110 transition-transform duration-300">
+                      {category.emoji}
                     </div>
-                    <span className="font-medium text-foreground">{category.name}</span>
+                    <div>
+                      <span className="font-semibold text-foreground text-sm block">{category.name}</span>
+                      <span className="text-xs text-muted-foreground mt-0.5 block">{category.ingredients.length} ingredients</span>
+                    </div>
                   </div>
                 </Link>
               </motion.div>

@@ -13,6 +13,7 @@ import RecipeDetail from "@/pages/recipe-detail";
 import Favorites from "@/pages/favorites";
 import Fusion from "@/pages/fusion";
 import FusionDetail from "@/pages/fusion-detail";
+import IngredientsPage from "@/pages/ingredients";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -35,6 +36,8 @@ function Router() {
       <Route path="/favorites" component={Favorites} />
       <Route path="/fusion" component={Fusion} />
       <Route path="/fusion/:id" component={FusionDetail} />
+      <Route path="/ingredients" component={IngredientsPage} />
+      <Route path="/ingredients/:category" component={IngredientsPage} />
       <Route component={NotFound} />
     </Switch>
   );
