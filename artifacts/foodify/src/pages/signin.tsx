@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Layout } from "@/components/layout";
 import { UtensilsCrossed, ArrowLeft } from "lucide-react";
 import { motion } from "framer-motion";
+import { useUserProfile } from "@/context/user-profile";
 
 const signinSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -18,22 +19,24 @@ const signinSchema = z.object({
 export default function SignIn() {
   const [, setLocation] = useLocation();
   const [isLoading, setIsLoading] = useState(false);
+  const { profile, setLoggedIn } = useUserProfile();
 
   const form = useForm<z.infer<typeof signinSchema>>({
     resolver: zodResolver(signinSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    },
+    defaultValues: { email: "", password: "" },
   });
 
   const onSubmit = (values: z.infer<typeof signinSchema>) => {
     setIsLoading(true);
-    // Simulate auth delay
     setTimeout(() => {
       setIsLoading(false);
-      setLocation("/home");
-    }, 1000);
+      setLoggedIn(values.email);
+      if (!profile) {
+        setLocation("/profile/setup");
+      } else {
+        setLocation("/home");
+      }
+    }, 800);
   };
 
   return (
@@ -113,7 +116,6 @@ export default function SignIn() {
         
         <div className="hidden lg:block lg:w-1/2 relative bg-primary/5 border-l border-border/50 overflow-hidden">
           <div className="absolute inset-0 flex items-center justify-center p-12">
-             {/* Simple decorative pattern instead of image */}
              <div className="w-full h-full rounded-3xl bg-gradient-to-br from-primary/20 to-chart-3/20 flex flex-col items-center justify-center text-center p-12 shadow-inner">
                <h2 className="text-4xl font-serif font-bold text-foreground mb-4 max-w-md">Your digital recipe box awaits.</h2>
                <p className="text-lg text-muted-foreground max-w-md">Save your favorite meals from around the world and organize them beautifully.</p>

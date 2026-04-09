@@ -1,4 +1,5 @@
-import { Meal, fetchMealsByIngredient } from "./mealdb";
+import { Meal, fetchMealsByIngredient, fetchMealsByArea } from "./mealdb";
+import { searchIndianByIngredients, INDIAN_RECIPES, IndianRecipe } from "@/data/indian-recipes";
 
 export interface RecipeResult {
   idMeal: string;
@@ -10,10 +11,26 @@ export interface RecipeResult {
   matchCount?: number;
   matchedIngredients?: string[];
   source?: string;
+  isIndian?: boolean;
+}
+
+function indianToResult(r: IndianRecipe, matchCount = 0, matchedIngredients: string[] = []): RecipeResult {
+  return {
+    idMeal: `indian-${r.idMeal}`,
+    strMeal: r.strMeal,
+    strMealThumb: r.strMealThumb,
+    strCategory: r.strCategory,
+    strArea: r.strArea,
+    strYoutube: r.strYoutube,
+    matchCount,
+    matchedIngredients,
+    source: "Indian Recipes",
+    isIndian: true,
+  };
 }
 
 /**
- * Search MealDB for recipes matching any/all of the given ingredients.
+ * Search MealDB + Indian static dataset for recipes matching any of the given ingredients.
  * Fetches results for each ingredient, then ranks by number of ingredient matches.
  */
 export async function searchByIngredients(ingredients: string[]): Promise<RecipeResult[]> {
@@ -21,7 +38,7 @@ export async function searchByIngredients(ingredients: string[]): Promise<Recipe
 
   const results = new Map<string, RecipeResult & { matchSet: Set<string> }>();
 
-  // Fetch meals for each ingredient in parallel
+  // Fetch MealDB per ingredient in parallel
   const fetchPromises = ingredients.map(async (ingredient) => {
     try {
       const meals = await fetchMealsByIngredient(encodeURIComponent(ingredient));
@@ -58,7 +75,43 @@ export async function searchByIngredients(ingredients: string[]): Promise<Recipe
     }
   }
 
+  // Add Indian static dataset results
+  const indianResults = searchIndianByIngredients(ingredients);
+  for (const r of indianResults) {
+    const key = `indian-${r.idMeal}`;
+    if (!results.has(key)) {
+      const matchSet = new Set(r.matchedIngredients);
+      results.set(key, {
+        ...indianToResult(r, r.matchCount, r.matchedIngredients),
+        matchSet
+      });
+    }
+  }
+
   // Sort by number of matched ingredients (descending), then alphabetically
   return Array.from(results.values())
     .sort((a, b) => (b.matchCount ?? 0) - (a.matchCount ?? 0) || a.strMeal.localeCompare(b.strMeal));
+}
+
+/**
+ * Fetch Indian recipes from MealDB area filter + static dataset for display on home/explore
+ */
+export async function fetchAllIndianRecipes(): Promise<RecipeResult[]> {
+  const [mealDbIndian, staticIndian] = await Promise.all([
+    fetchMealsByArea("Indian").catch(() => []),
+    Promise.resolve(INDIAN_RECIPES.map(r => indianToResult(r)))
+  ]);
+
+  const seen = new Set<string>(mealDbIndian.map(m => m.idMeal));
+  const mealDbResults: RecipeResult[] = mealDbIndian.map(m => ({
+    idMeal: m.idMeal,
+    strMeal: m.strMeal,
+    strMealThumb: m.strMealThumb,
+    strCategory: m.strCategory,
+    strArea: m.strArea,
+    source: "MealDB"
+  }));
+
+  const staticResults = staticIndian.filter(r => !seen.has(r.idMeal));
+  return [...mealDbResults, ...staticResults];
 }

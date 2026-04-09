@@ -1,12 +1,14 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "./ui/button";
-import { Menu, X, UtensilsCrossed, Heart, Sparkles, User, Search } from "lucide-react";
+import { Menu, X, UtensilsCrossed, Heart, Sparkles, Search, User } from "lucide-react";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useUserProfile } from "@/context/user-profile";
 
 export function Layout({ children, hideNav = false }: { children: React.ReactNode, hideNav?: boolean }) {
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { isLoggedIn, profile, signOut } = useUserProfile();
 
   const navLinks = [
     { href: "/home", label: "Explore", icon: <Search className="w-4 h-4" /> },
@@ -14,6 +16,9 @@ export function Layout({ children, hideNav = false }: { children: React.ReactNod
     { href: "/fusion", label: "Fusion", icon: <Sparkles className="w-4 h-4" /> },
     { href: "/favorites", label: "Favorites", icon: <Heart className="w-4 h-4" /> },
   ];
+
+  const isActive = (href: string) =>
+    location === href || location.startsWith(href + "/");
 
   return (
     <div className="min-h-screen flex flex-col bg-background selection:bg-primary/20">
@@ -30,13 +35,9 @@ export function Layout({ children, hideNav = false }: { children: React.ReactNod
             <nav className="hidden md:flex items-center gap-1">
               {navLinks.map((link) => (
                 <Link key={link.href} href={link.href}>
-                  <div
-                    className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
-                      location === link.href || location.startsWith(link.href + "/")
-                        ? "bg-primary/10 text-primary"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                    }`}
-                  >
+                  <div className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
+                    isActive(link.href) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}>
                     {link.icon}
                     {link.label}
                   </div>
@@ -44,13 +45,32 @@ export function Layout({ children, hideNav = false }: { children: React.ReactNod
               ))}
             </nav>
 
-            <div className="hidden md:flex items-center gap-4">
-              <Link href="/signin">
-                <Button variant="ghost" size="sm" className="font-medium">Sign In</Button>
-              </Link>
-              <Link href="/signup">
-                <Button size="sm" className="rounded-full shadow-sm font-medium">Get Started</Button>
-              </Link>
+            <div className="hidden md:flex items-center gap-3">
+              {isLoggedIn ? (
+                <Link href="/profile">
+                  <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all cursor-pointer ${
+                    isActive("/profile") ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
+                  }`}>
+                    <div className="w-6 h-6 rounded-full overflow-hidden bg-primary/10 flex items-center justify-center">
+                      {profile?.avatar ? (
+                        <img src={profile.avatar} alt={profile.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <User className="w-3.5 h-3.5 text-primary" />
+                      )}
+                    </div>
+                    <span className="text-sm font-medium max-w-24 truncate">{profile?.name || "Profile"}</span>
+                  </div>
+                </Link>
+              ) : (
+                <>
+                  <Link href="/signin">
+                    <Button variant="ghost" size="sm" className="font-medium">Sign In</Button>
+                  </Link>
+                  <Link href="/signup">
+                    <Button size="sm" className="rounded-full shadow-sm font-medium">Get Started</Button>
+                  </Link>
+                </>
+              )}
             </div>
 
             <button
@@ -77,9 +97,7 @@ export function Layout({ children, hideNav = false }: { children: React.ReactNod
                   <div
                     onClick={() => setMobileMenuOpen(false)}
                     className={`flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium ${
-                      location === link.href || location.startsWith(link.href + "/")
-                        ? "bg-primary/10 text-primary"
-                        : "text-muted-foreground hover:bg-muted"
+                      isActive(link.href) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted"
                     }`}
                   >
                     {link.icon}
@@ -88,12 +106,31 @@ export function Layout({ children, hideNav = false }: { children: React.ReactNod
                 </Link>
               ))}
               <div className="h-px bg-border my-2" />
-              <Link href="/signin" onClick={() => setMobileMenuOpen(false)}>
-                <Button variant="ghost" className="w-full justify-start text-base px-4 py-6">Sign In</Button>
-              </Link>
-              <Link href="/signup" onClick={() => setMobileMenuOpen(false)}>
-                <Button className="w-full justify-start text-base px-4 py-6 rounded-xl mt-2">Get Started</Button>
-              </Link>
+              {isLoggedIn ? (
+                <>
+                  <Link href="/profile" onClick={() => setMobileMenuOpen(false)}>
+                    <div className="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium text-muted-foreground hover:bg-muted">
+                      <User className="w-4 h-4" />
+                      {profile?.name || "Profile"}
+                    </div>
+                  </Link>
+                  <button
+                    onClick={() => { signOut(); setMobileMenuOpen(false); }}
+                    className="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium text-muted-foreground hover:bg-muted text-left"
+                  >
+                    Sign Out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link href="/signin" onClick={() => setMobileMenuOpen(false)}>
+                    <Button variant="ghost" className="w-full justify-start text-base px-4 py-6">Sign In</Button>
+                  </Link>
+                  <Link href="/signup" onClick={() => setMobileMenuOpen(false)}>
+                    <Button className="w-full justify-start text-base px-4 py-6 rounded-xl mt-2">Get Started</Button>
+                  </Link>
+                </>
+              )}
             </div>
           </motion.div>
         )}
@@ -128,9 +165,18 @@ export function Layout({ children, hideNav = false }: { children: React.ReactNod
             <div>
               <h4 className="font-medium mb-4">Account</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><Link href="/signin" className="hover:text-primary transition-colors">Sign In</Link></li>
-                <li><Link href="/signup" className="hover:text-primary transition-colors">Sign Up</Link></li>
-                <li><Link href="/favorites" className="hover:text-primary transition-colors">My Favorites</Link></li>
+                {isLoggedIn ? (
+                  <>
+                    <li><Link href="/profile" className="hover:text-primary transition-colors">My Profile</Link></li>
+                    <li><Link href="/favorites" className="hover:text-primary transition-colors">My Favorites</Link></li>
+                  </>
+                ) : (
+                  <>
+                    <li><Link href="/signin" className="hover:text-primary transition-colors">Sign In</Link></li>
+                    <li><Link href="/signup" className="hover:text-primary transition-colors">Sign Up</Link></li>
+                    <li><Link href="/favorites" className="hover:text-primary transition-colors">My Favorites</Link></li>
+                  </>
+                )}
               </ul>
             </div>
           </div>

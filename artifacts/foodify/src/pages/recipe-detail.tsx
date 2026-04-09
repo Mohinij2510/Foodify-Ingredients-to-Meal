@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams } from "wouter";
 import { Layout } from "@/components/layout";
 import { fetchMealById, Meal } from "@/lib/mealdb";
+import { INDIAN_RECIPE_BY_ID } from "@/data/indian-recipes";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Clock, Users, Flame, Heart, PlayCircle, Star, MessageSquare } from "lucide-react";
@@ -41,6 +42,7 @@ export default function RecipeDetail() {
   const queryClient = useQueryClient();
 
   const isMealDB = rawId.startsWith("mealdb-");
+  const isIndianStatic = rawId.startsWith("indian-");
   const actualId = rawId.replace(/^(mealdb-|indian-)/, "");
 
   const { data: favorites = [] } = useListFavorites();
@@ -95,8 +97,14 @@ export default function RecipeDetail() {
         if (isMealDB) {
           const data = await fetchMealById(actualId);
           setRecipe(data);
+        } else if (isIndianStatic) {
+          const indianRecipe = INDIAN_RECIPE_BY_ID[actualId];
+          if (indianRecipe) {
+            setRecipe(indianRecipe as unknown as Meal);
+          } else {
+            setRecipe(null);
+          }
         } else {
-          // Fallback or mock for Indian API
           setRecipe(null);
         }
       } catch (error) {
@@ -109,7 +117,7 @@ export default function RecipeDetail() {
     if (actualId) {
       loadRecipe();
     }
-  }, [actualId, isMealDB]);
+  }, [actualId, isMealDB, isIndianStatic]);
 
   if (isLoading) {
     return (

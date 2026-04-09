@@ -44,7 +44,11 @@ export const INGREDIENT_CATEGORIES: IngredientCategory[] = [
       "cornmeal", "bread crumbs", "couscous", "rye", "semolina",
       "buckwheat", "millet", "tortilla", "naan", "pita bread",
       "spaghetti", "penne", "fettuccine", "lasagne sheets", "noodles",
-      "basmati rice", "arborio rice", "polenta", "bulgur wheat"
+      "basmati rice", "arborio rice", "polenta", "bulgur wheat",
+      "atta", "besan", "jowar", "bajra", "ragi", "idli rice",
+      "poha", "sabudana", "rava", "vermicelli",
+      "moong dal", "chana dal", "toor dal", "masoor dal", "urad dal",
+      "rajma", "chana", "black eyed peas", "moth beans"
     ]
   },
   {

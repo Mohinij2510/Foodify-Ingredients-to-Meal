@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Layout } from "@/components/layout";
 import { UtensilsCrossed, ArrowLeft } from "lucide-react";
 import { motion } from "framer-motion";
+import { useUserProfile } from "@/context/user-profile";
 
 const signupSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -23,23 +24,21 @@ const signupSchema = z.object({
 export default function SignUp() {
   const [, setLocation] = useLocation();
   const [isLoading, setIsLoading] = useState(false);
+  const { setLoggedIn } = useUserProfile();
 
   const form = useForm<z.infer<typeof signupSchema>>({
     resolver: zodResolver(signupSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      password: "",
-      confirmPassword: "",
-    },
+    defaultValues: { name: "", email: "", password: "", confirmPassword: "" },
   });
 
   const onSubmit = (values: z.infer<typeof signupSchema>) => {
     setIsLoading(true);
     setTimeout(() => {
       setIsLoading(false);
-      setLocation("/home");
-    }, 1000);
+      setLoggedIn(values.email, values.name);
+      // New users always go to profile setup
+      setLocation("/profile/setup");
+    }, 800);
   };
 
   return (
