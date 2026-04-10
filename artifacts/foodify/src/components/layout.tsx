@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "./ui/button";
-import { Menu, X, UtensilsCrossed, Heart, Sparkles, Search, User } from "lucide-react";
+import { Menu, X, UtensilsCrossed, Heart, Sparkles, Search, User, Package } from "lucide-react";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useUserProfile } from "@/context/user-profile";
@@ -15,6 +15,7 @@ export function Layout({ children, hideNav = false }: { children: React.ReactNod
     { href: "/recipes", label: "Recipes", icon: <UtensilsCrossed className="w-4 h-4" /> },
     { href: "/fusion", label: "Fusion", icon: <Sparkles className="w-4 h-4" /> },
     { href: "/favorites", label: "Favorites", icon: <Heart className="w-4 h-4" /> },
+    { href: "/pantry", label: "Pantry", icon: <Package className="w-4 h-4" /> },
   ];
 
   const isActive = (href: string) =>

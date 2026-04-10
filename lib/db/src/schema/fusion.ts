@@ -11,6 +11,7 @@ export const fusionDishesTable = pgTable("fusion_dishes", {
   ingredients: text("ingredients").notNull(),
   instructions: text("instructions").notNull(),
   tips: text("tips").notNull(),
+  nutrition: text("nutrition"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

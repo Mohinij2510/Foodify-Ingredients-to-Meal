@@ -33,9 +33,18 @@ Respond with a JSON object in this exact format:
   "description": "2-3 sentence description of the fusion concept",
   "ingredients": ["ingredient 1 with quantity", "ingredient 2 with quantity", ...],
   "instructions": "Step-by-step cooking instructions as a single paragraph or numbered list",
-  "tips": "Chef tips and serving suggestions"
+  "tips": "Chef tips and serving suggestions",
+  "nutrition": {
+    "calories": 420,
+    "protein": 28,
+    "carbs": 45,
+    "fat": 14,
+    "fiber": 6,
+    "servings": 4
+  }
 }
 
+For the nutrition field, provide realistic estimated values per serving (calories in kcal, macros in grams).
 Be creative and make it sound delicious!`;
 
   try {
@@ -58,6 +67,14 @@ Be creative and make it sound delicious!`;
       ingredients: string[];
       instructions: string;
       tips: string;
+      nutrition?: {
+        calories: number;
+        protein: number;
+        carbs: number;
+        fat: number;
+        fiber: number;
+        servings: number;
+      };
     };
 
     const [dish] = await db
@@ -70,12 +87,14 @@ Be creative and make it sound delicious!`;
         ingredients: JSON.stringify(generated.ingredients),
         instructions: generated.instructions,
         tips: generated.tips,
+        nutrition: generated.nutrition ? JSON.stringify(generated.nutrition) : null,
       })
       .returning();
 
     res.json({
       ...dish,
       ingredients: JSON.parse(dish.ingredients) as string[],
+      nutrition: dish.nutrition ? JSON.parse(dish.nutrition) : null,
     });
   } catch (error) {
     req.log.error({ error }, "Failed to generate fusion dish");
@@ -92,6 +111,7 @@ router.get("/history", async (req, res): Promise<void> => {
   const parsed = dishes.map((d) => ({
     ...d,
     ingredients: JSON.parse(d.ingredients) as string[],
+    nutrition: d.nutrition ? JSON.parse(d.nutrition) : null,
   }));
 
   res.json(parsed);

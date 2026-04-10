@@ -23,46 +23,65 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 A food recipe discovery and AI fusion web app built with React + Vite.
 
 **Features:**
-- Recipe discovery via MealDB API
+- Recipe discovery via MealDB API + 16,500+ Indian recipes from CSV dataset
 - Search by name, ingredient, cuisine
+- Diet filtering: All / Vegetarian / Vegan / Non-Vegetarian
+- Indian recipes tab showing CSV-backed results
 - Save favorites (stored in PostgreSQL)
 - Recipe reviews and ratings
-- AI-powered cuisine fusion dish generator
-- Fusion history
+- AI-powered cuisine fusion dish generator with nutritional estimates
+- Fusion history with nutrition display
+- Ingredient browsing by category (multi-category cart with sessionStorage)
+- User profiles (localStorage-based, 4-step setup)
+- Digital Pantry: track available home ingredients, find recipes from pantry
 
 **Pages:**
 - `/` — Landing page
-- `/signin`, `/signup` — Auth pages
+- `/signin`, `/signup` — Auth pages (localStorage simulation)
 - `/home` — Main browse/search page
-- `/recipes` — Recipe search results
-- `/recipe/:id` — Recipe detail with reviews
+- `/recipes` — Recipe search results with diet filter + Indian food tab
+- `/recipe/:id` — Recipe detail with reviews (supports mealdb-, indian-, indianfood- prefixes)
 - `/favorites` — Saved recipes
 - `/fusion` — AI fusion creator
-- `/fusion/:id` — Fusion dish detail
+- `/fusion/:id` — Fusion dish detail with nutritional info
+- `/ingredients` — Ingredient browsing by category
+- `/ingredients/:category` — Category-specific ingredient selection
+- `/profile` — User profile view
+- `/profile/setup` — 4-step profile setup
+- `/pantry` — Digital pantry management with "Find Recipes" CTA
 
 ### API Server (`artifacts/api-server`)
-Express 5 REST API serving favorites, reviews, and fusion endpoints.
+Express 5 REST API serving favorites, reviews, fusion, and Indian food endpoints.
 
 **Routes:**
 - `GET/POST /api/favorites` — list and add favorites
 - `DELETE /api/favorites/:id` — remove a favorite
 - `GET/POST /api/reviews` — list and create reviews
 - `GET /api/reviews/summary/:recipeId` — avg rating + count
-- `POST /api/fusion/generate` — AI-generate a fusion dish
-- `GET /api/fusion/history` — past fusion dishes
+- `POST /api/fusion/generate` — AI fusion dish generation (with nutrition)
+- `GET /api/fusion/history` — list all fusion dishes
+- `GET /api/indian-food/search?q=&ingredients=&diet=&limit=` — search Indian food CSV
+- `GET /api/indian-food/recipe/:id` — get Indian food recipe by ID
 
-## Key Commands
+**Key files:**
+- `src/lib/indian-food-db.ts` — CSV parser and in-memory search for 16,500+ recipes
+- `data/indianfood.csv` — Indian food dataset (must remain adjacent to `dist/`)
 
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run dev` — run API server locally
+## Key Files
 
-## Database Schema
+- `artifacts/foodify/src/lib/indian-food-api.ts` — Frontend client for Indian food API
+- `artifacts/foodify/src/lib/recipe-search.ts` — Combined MealDB + static Indian recipe search
+- `artifacts/foodify/src/data/indian-recipes.ts` — 25 hand-crafted static Indian recipes
+- `artifacts/foodify/src/data/ingredients.ts` — Ingredient categories
+- `artifacts/foodify/src/context/ingredients-cart.tsx` — Multi-category cart context
+- `artifacts/foodify/src/context/user-profile.tsx` — User profile context (localStorage)
+- `artifacts/foodify/src/context/pantry.tsx` — Pantry context (localStorage)
+- `lib/db/src/schema/fusion.ts` — Fusion dishes table (includes nutrition text column)
 
-- `favorites` — saved recipes (recipeId, recipeName, recipeImage, recipeSource, cuisine)
-- `reviews` — recipe reviews (recipeId, authorName, rating 1-5, comment)
-- `fusion_dishes` — AI-generated fusion recipes (name, description, cuisine1, cuisine2, ingredients JSON, instructions, tips)
+## Important Notes
 
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+- Recipe ID format: `mealdb-{idMeal}`, `indian-{id}` (static), `indianfood-{srno}` (CSV API)
+- Indian food CSV is at `artifacts/api-server/data/indianfood.csv` (adjacent to dist/ for `__dirname` path resolution)
+- Diet values from CSV: "Vegetarian", "Non Vegetarian", "Vegan", "Diabetic Friendly"
+- Fusion nutrition is stored as JSON text in `nutrition` column of `fusion_dishes` table
+- No real authentication — localStorage/sessionStorage simulate sessions

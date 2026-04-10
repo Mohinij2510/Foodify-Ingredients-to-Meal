@@ -6,6 +6,15 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export interface FusionDishNutrition {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fiber: number;
+  servings: number;
+}
+
 export interface FusionDish {
   id: number;
   name: string;
@@ -15,5 +24,6 @@ export interface FusionDish {
   ingredients: string[];
   instructions: string;
   tips: string;
+  nutrition: FusionDishNutrition | null;
   createdAt: Date;
 }

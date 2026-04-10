@@ -1,15 +1,34 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useLocation } from "wouter";
 import { Layout } from "@/components/layout";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { RecipeCard } from "@/components/recipe-card";
-import { Search, SlidersHorizontal, ChefHat, X } from "lucide-react";
+import { Search, ChefHat, X, Leaf, Drumstick, Sprout } from "lucide-react";
 import { fetchMealsByQuery, fetchMealsByCategory, Meal } from "@/lib/mealdb";
 import { searchByIngredients, RecipeResult } from "@/lib/recipe-search";
+import { searchIndianFood, IndianFoodResult } from "@/lib/indian-food-api";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
+
+const NON_VEG_KEYWORDS = [
+  "chicken","beef","pork","lamb","fish","salmon","tuna","shrimp","prawn",
+  "bacon","sausage","turkey","duck","ham","mutton","crab","lobster",
+  "seafood","meat","venison","anchovies","sardines","tilapia","cod","mussels",
+];
+
+function inferDiet(meal: Meal): "vegetarian" | "vegan" | "non-vegetarian" {
+  const str = [
+    meal.strMeal,
+    meal.strCategory,
+    meal.strIngredient1, meal.strIngredient2, meal.strIngredient3,
+    meal.strIngredient4, meal.strIngredient5, meal.strIngredient6,
+  ].filter(Boolean).join(" ").toLowerCase();
+  if (NON_VEG_KEYWORDS.some(k => str.includes(k))) return "non-vegetarian";
+  if (meal.strCategory?.toLowerCase() === "vegetarian") return "vegetarian";
+  return "vegetarian";
+}
 
 function toMeal(r: RecipeResult): Meal {
   return {
@@ -25,6 +44,29 @@ function toMeal(r: RecipeResult): Meal {
   };
 }
 
+function indianFoodToMeal(r: IndianFoodResult): Meal {
+  return {
+    idMeal: `indianfood-${r.id.replace("csvind-", "")}`,
+    strMeal: r.name,
+    strMealThumb: `https://source.unsplash.com/400x300/?${encodeURIComponent(r.name + " indian food")}`,
+    strCategory: r.course || "Main Course",
+    strArea: "Indian",
+    strInstructions: r.instructions,
+    strYoutube: null,
+    strTags: r.diet,
+    strDrinkAlternate: null,
+  };
+}
+
+type DietFilter = "all" | "vegetarian" | "vegan" | "non-vegetarian";
+
+const DIET_OPTIONS: { value: DietFilter; label: string; icon: React.ReactNode }[] = [
+  { value: "all", label: "All", icon: null },
+  { value: "vegetarian", label: "Vegetarian", icon: <Leaf className="w-3.5 h-3.5" /> },
+  { value: "vegan", label: "Vegan", icon: <Sprout className="w-3.5 h-3.5" /> },
+  { value: "non-vegetarian", label: "Non-Veg", icon: <Drumstick className="w-3.5 h-3.5" /> },
+];
+
 export default function Recipes() {
   const searchParams = new URLSearchParams(window.location.search);
   const initialQuery = searchParams.get("q") || "";
@@ -35,9 +77,11 @@ export default function Recipes() {
 
   const [, setLocation] = useLocation();
   const [query, setQuery] = useState(initialQuery);
-  const [activeTab, setActiveTab] = useState<"all" | "video">("all");
+  const [dietFilter, setDietFilter] = useState<DietFilter>("all");
+  const [activeTab, setActiveTab] = useState<"all" | "indian">("all");
   const [meals, setMeals] = useState<Meal[]>([]);
   const [ingredientResults, setIngredientResults] = useState<RecipeResult[]>([]);
+  const [indianResults, setIndianResults] = useState<IndianFoodResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [activeIngredients, setActiveIngredients] = useState<string[]>(initialIngredients);
@@ -48,21 +92,32 @@ export default function Recipes() {
     setIsLoading(true);
     setHasSearched(true);
     setActiveIngredients([]);
-
     try {
       let results: Meal[] = [];
+      let indian: IndianFoodResult[] = [];
       if (categoryTerm) {
-        results = await fetchMealsByCategory(categoryTerm);
+        [results, indian] = await Promise.all([
+          fetchMealsByCategory(categoryTerm),
+          searchIndianFood({ q: categoryTerm, limit: 30 }),
+        ]);
       } else if (searchTerm) {
-        results = await fetchMealsByQuery(searchTerm);
+        [results, indian] = await Promise.all([
+          fetchMealsByQuery(searchTerm),
+          searchIndianFood({ q: searchTerm, limit: 30 }),
+        ]);
       } else {
-        results = await fetchMealsByQuery("chicken");
+        [results, indian] = await Promise.all([
+          fetchMealsByQuery("chicken"),
+          searchIndianFood({ q: "chicken", limit: 30 }),
+        ]);
       }
       setMeals(results || []);
+      setIndianResults(indian);
       setIngredientResults([]);
     } catch (error) {
       console.error("Error fetching recipes:", error);
       setMeals([]);
+      setIndianResults([]);
     } finally {
       setIsLoading(false);
     }
@@ -73,12 +128,17 @@ export default function Recipes() {
     setIsLoading(true);
     setHasSearched(true);
     try {
-      const results = await searchByIngredients(ingredients);
+      const [results, indian] = await Promise.all([
+        searchByIngredients(ingredients),
+        searchIndianFood({ ingredients, limit: 40 }),
+      ]);
       setIngredientResults(results);
+      setIndianResults(indian);
       setMeals([]);
     } catch (error) {
       console.error("Error fetching ingredient recipes:", error);
       setIngredientResults([]);
+      setIndianResults([]);
     } finally {
       setIsLoading(false);
     }
@@ -116,13 +176,25 @@ export default function Recipes() {
     }
   };
 
-  const displayMeals: Meal[] = isIngredientMode
-    ? ingredientResults.map(toMeal)
-    : meals;
+  const mealdbMeals: Meal[] = useMemo(() => {
+    const base = isIngredientMode ? ingredientResults.map(toMeal) : meals;
+    if (dietFilter === "all") return base;
+    return base.filter(m => inferDiet(m) === dietFilter);
+  }, [isIngredientMode, ingredientResults, meals, dietFilter]);
 
-  const filteredMeals = activeTab === "video"
-    ? displayMeals.filter(m => m.strYoutube && m.strYoutube !== "")
-    : displayMeals;
+  const indianMeals: Meal[] = useMemo(() => {
+    let filtered = indianResults;
+    if (dietFilter !== "all") {
+      filtered = filtered.filter(r => r.dietCategory === dietFilter);
+    }
+    return filtered.map(indianFoodToMeal);
+  }, [indianResults, dietFilter]);
+
+  const displayMeals: Meal[] = useMemo(() => {
+    if (activeTab === "indian") return indianMeals;
+    if (activeTab === "all") return [...mealdbMeals, ...indianMeals];
+    return mealdbMeals;
+  }, [activeTab, mealdbMeals, indianMeals]);
 
   const getSubtitle = () => {
     if (isIngredientMode) return `Recipes using: ${activeIngredients.join(", ")}`;
@@ -197,12 +269,33 @@ export default function Recipes() {
           </motion.div>
         )}
 
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "all" | "video")} className="mb-6">
-          <TabsList className="bg-muted/50 p-1 rounded-full">
-            <TabsTrigger value="all" className="rounded-full px-6">All Recipes</TabsTrigger>
-            <TabsTrigger value="video" className="rounded-full px-6">Video Tutorials</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        {/* Tabs + Diet filter row */}
+        <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between mb-6">
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "all" | "indian")}>
+            <TabsList className="bg-muted/50 p-1 rounded-full">
+              <TabsTrigger value="all" className="rounded-full px-5 text-sm">All Recipes</TabsTrigger>
+              <TabsTrigger value="indian" className="rounded-full px-5 text-sm">Indian ({indianMeals.length})</TabsTrigger>
+            </TabsList>
+          </Tabs>
+
+          {/* Diet filter */}
+          <div className="flex gap-1.5">
+            {DIET_OPTIONS.map(opt => (
+              <button
+                key={opt.value}
+                onClick={() => setDietFilter(opt.value)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all border ${
+                  dietFilter === opt.value
+                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                    : "bg-card border-border text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                }`}
+              >
+                {opt.icon}
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -214,28 +307,35 @@ export default function Recipes() {
               </div>
             ))}
           </div>
-        ) : filteredMeals.length > 0 ? (
+        ) : displayMeals.length > 0 ? (
           <>
-            {isIngredientMode && (
-              <p className="text-sm text-muted-foreground mb-4">
-                Found {filteredMeals.length} recipe{filteredMeals.length !== 1 ? "s" : ""} — sorted by best ingredient match
-              </p>
-            )}
+            <p className="text-sm text-muted-foreground mb-4">
+              {displayMeals.length} recipe{displayMeals.length !== 1 ? "s" : ""} found
+              {indianMeals.length > 0 && activeTab === "all" && ` · including ${indianMeals.length} Indian recipes`}
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredMeals.map((meal, i) => {
-                const matchInfo = isIngredientMode ? ingredientResults[i] : undefined;
+              {displayMeals.map((meal, i) => {
+                const matchInfo = isIngredientMode && !meal.idMeal.startsWith("indianfood-")
+                  ? ingredientResults[i]
+                  : undefined;
+                const isIndian = meal.idMeal.startsWith("indianfood-");
                 return (
                   <motion.div
                     key={meal.idMeal}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.04 }}
+                    transition={{ delay: Math.min(i * 0.04, 0.6) }}
                   >
                     <div className="relative">
                       <RecipeCard meal={meal} />
                       {matchInfo && matchInfo.matchCount && matchInfo.matchCount > 1 && (
                         <div className="absolute top-3 left-3 bg-primary text-primary-foreground text-xs font-bold px-2.5 py-1 rounded-full z-10 shadow">
                           {matchInfo.matchCount}/{activeIngredients.length} match
+                        </div>
+                      )}
+                      {isIndian && (
+                        <div className="absolute top-3 right-3 bg-orange-500 text-white text-xs font-bold px-2 py-0.5 rounded-full z-10">
+                          🇮🇳 Indian
                         </div>
                       )}
                     </div>
@@ -253,6 +353,8 @@ export default function Recipes() {
             <p className="text-muted-foreground mb-6">
               {isIngredientMode
                 ? "We couldn't find recipes matching these ingredients. Try selecting different ones."
+                : dietFilter !== "all"
+                ? `No ${dietFilter} recipes found. Try a different diet filter.`
                 : "We couldn't find anything matching your search."}
             </p>
             <div className="flex gap-3 justify-center flex-wrap">

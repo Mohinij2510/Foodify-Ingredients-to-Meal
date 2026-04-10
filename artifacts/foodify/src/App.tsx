@@ -16,9 +16,11 @@ import FusionDetail from "@/pages/fusion-detail";
 import IngredientsPage from "@/pages/ingredients";
 import ProfileSetup from "@/pages/profile-setup";
 import Profile from "@/pages/profile";
+import Pantry from "@/pages/pantry";
 
 import { IngredientsCartProvider } from "@/context/ingredients-cart";
 import { UserProfileProvider } from "@/context/user-profile";
+import { PantryProvider } from "@/context/pantry";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -45,6 +47,7 @@ function Router() {
       <Route path="/ingredients/:category" component={IngredientsPage} />
       <Route path="/profile" component={Profile} />
       <Route path="/profile/setup" component={ProfileSetup} />
+      <Route path="/pantry" component={Pantry} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -55,12 +58,14 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <UserProfileProvider>
         <IngredientsCartProvider>
+          <PantryProvider>
           <TooltipProvider>
             <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
               <Router />
             </WouterRouter>
             <Toaster />
           </TooltipProvider>
+          </PantryProvider>
         </IngredientsCartProvider>
       </UserProfileProvider>
     </QueryClientProvider>

@@ -1,7 +1,7 @@
 import { useParams, Link } from "wouter";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Sparkles, ChefHat, Info, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Sparkles, ChefHat, Info, CheckCircle2, Flame, Wheat, Beef, Droplets, Leaf } from "lucide-react";
 import { useListFusionHistory } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
@@ -122,8 +122,36 @@ export default function FusionDetail() {
                 })}
               </div>
 
+              {/* Nutrition Info */}
+              {dish.nutrition && (
+                <div className="mt-10 bg-secondary/30 border border-border rounded-2xl p-6">
+                  <h4 className="font-bold text-lg mb-4 text-foreground flex items-center gap-2">
+                    <Flame className="w-5 h-5 text-orange-500" /> Estimated Nutrition
+                    <span className="text-xs font-normal text-muted-foreground ml-1">(per serving)</span>
+                  </h4>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    {[
+                      { label: "Calories", value: `${dish.nutrition.calories} kcal`, icon: <Flame className="w-4 h-4 text-orange-500" />, bg: "bg-orange-50 dark:bg-orange-950/30" },
+                      { label: "Protein", value: `${dish.nutrition.protein}g`, icon: <Beef className="w-4 h-4 text-red-500" />, bg: "bg-red-50 dark:bg-red-950/30" },
+                      { label: "Carbs", value: `${dish.nutrition.carbs}g`, icon: <Wheat className="w-4 h-4 text-amber-500" />, bg: "bg-amber-50 dark:bg-amber-950/30" },
+                      { label: "Fat", value: `${dish.nutrition.fat}g`, icon: <Droplets className="w-4 h-4 text-blue-500" />, bg: "bg-blue-50 dark:bg-blue-950/30" },
+                      { label: "Fiber", value: `${dish.nutrition.fiber}g`, icon: <Leaf className="w-4 h-4 text-green-500" />, bg: "bg-green-50 dark:bg-green-950/30" },
+                    ].map(item => (
+                      <div key={item.label} className={`${item.bg} rounded-xl p-3 flex flex-col items-center text-center`}>
+                        {item.icon}
+                        <span className="font-bold text-base mt-1">{item.value}</span>
+                        <span className="text-xs text-muted-foreground">{item.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {dish.nutrition.servings && (
+                    <p className="text-xs text-muted-foreground mt-3">Makes {dish.nutrition.servings} servings · AI-estimated values</p>
+                  )}
+                </div>
+              )}
+
               {dish.tips && (
-                <div className="mt-12 bg-primary/5 border border-primary/20 rounded-2xl p-6 relative overflow-hidden">
+                <div className="mt-8 bg-primary/5 border border-primary/20 rounded-2xl p-6 relative overflow-hidden">
                   <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-bl-full -mr-4 -mt-4 pointer-events-none" />
                   <h4 className="font-bold text-lg mb-3 text-foreground flex items-center gap-2 relative z-10">
                     <Info className="w-5 h-5 text-primary" /> Pro Tips
